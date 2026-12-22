@@ -5,16 +5,23 @@ Reference backend and control-plane implementation pairing **Salesforce Health C
 
 ## Walkthrough Video & Slides
 * **14-Minute Walkthrough & Demo:** [Watch on LinkedIn](https://lnkd.in/p/dqGNFtMS)
+
 ## Architecture & Control Plane Flow
 
 ```mermaid
 flowchart LR
-    A[Intake: EDI / 837 / FHIR / Salesforce Health Cloud] --> B[FastAPI Control Plane]
-    B --> C{Deterministic SQL Gate<br/>DuckDB Read-Only}
-    C -->|Routine Checks| D[Auto-Release or Block<br/>Zero LLM Calls]
-    C -->|Exception / High-Dollar| E[OperationalAgent + Gemini<br/>Dry-Run Diff Preview]
-    E --> F[Human Supervisor Approval<br/>Approve / Reject]
-    F --> G[Append-Only Audit Log<br/>SHA-256 + Approval ID + UTC]
+    A["Intake: EDI / 837 / FHIR / Salesforce Health Cloud"] --> B["FastAPI Control Plane"]
+    B --> C{"Deterministic SQL Gate<br/>DuckDB Read-Only"}
+    C -->|Routine Checks| D["Auto-Release or Block<br/>Zero LLM Calls"]
+    C -->|Exception / High-Dollar| E["OperationalAgent + Gemini<br/>Dry-Run Diff Preview"]
+    E --> F["Human Supervisor Approval<br/>Approve / Reject"]
+    F --> G["Append-Only Audit Log<br/>SHA-256 + Approval ID + UTC"]
+```
+
+1. **Intake & Validation:** Claims or prior authorization events enter via `POST /evaluate` and pass through `ValidationAgent` and schema checks.
+2. **Deterministic SQL Gate:** `sql_rules.py` evaluates active eligibility on date of service, four-key duplicate checks, provider active/network checks, prior-auth references, and dollar caps without calling an LLM.
+3. **Dry-Run Simulation & Exception Synthesis:** Exceptions or high-dollar claims generate a `db_mutated=False` preview with a SHA-256 diff hash, and `OperationalAgent` can synthesize context with `gemini-3.5-flash-lite` when `GEMINI_API_KEY` is set.
+4. **Maker-Checker Decision:** Supervisors approve (`POST /approve` idempotently) or reject (`POST /reject`), while `AGENT_AUDIT_LOG` records each decision with a UTC timestamp.
 
 ## Files Included
 * `db.py` — Database adapter supporting DuckDB (default when installed) with an automatic SQLite fallback for instant zero-dependency testing.

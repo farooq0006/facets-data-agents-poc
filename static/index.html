@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claims Exception Safety Hub</title>
+  <style>
+    :root {
+      --bg: #eef3f8;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --ok-bg: #dcfce7;
+      --ok-ink: #166534;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --bad-bg: #fee2e2;
+      --bad-ink: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #16a34a;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    button:active { transform: scale(0.99); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+    .btn-secondary:hover { background: #e2e8f0; }
+
+    .btn-approve {
+      background: #15803d;
+      color: #fff;
+      padding: 11px 18px;
+    }
+    .btn-approve:hover { background: #166534; }
+
+    .btn-reject {
+      background: #fff;
+      color: var(--bad-ink);
+      border-color: #fca5a5;
+      padding: 11px 16px;
+    }
+    .btn-reject:hover { background: var(--bad-bg); }
+
+    /* Scenario Strip */
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .scenarios {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .scenario-tile {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scenario-tile:hover {
+      border-color: var(--primary);
+      background: #f8faff;
+    }
+
+    .scenario-tile.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.16);
+    }
+
+    .tile-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tile-amt {
+      color: var(--primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tile-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Main 2-Column Demo Grid */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+
+    .card + .card { margin-top: 14px; }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .tag-sql { background: var(--ok-bg); color: var(--ok-ink); }
+    .tag-ai { background: #dbeafe; color: #1e40af; }
+    .tag-hold { background: var(--warn-bg); color: var(--warn-ink); }
+
+    .checks-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .check-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+
+    .check-box strong {
+      display: block;
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    .summary-box {
+      background: var(--surface-alt);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    /* Before & After Preview Card */
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+
+    .diff-table th, .diff-table td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+    }
+
+    .diff-table th {
+      background: var(--surface-alt);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .after-val {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .safety-banner {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .approval-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    input[type="text"] {
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--ink);
+      background: #fff;
+    }
+
+    /* Collapsible Technical Drawer */
+    details.tech-drawer {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 20px;
+    }
+
+    details.tech-drawer summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .tech-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .kpi-mini {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-mini div {
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    pre {
+      margin: 0;
+      background: var(--surface-alt);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12px;
+      max-height: 240px;
+      overflow: auto;
+    }
+
+    @media (max-width: 960px) {
+      .scenarios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .demo-grid, .tech-grid, .checks-list, .kpi-mini { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>Claims Exception Safety Hub</h1>
+        <p>Zero-PHI Demo • SQL Rule Check + Gemini Summary + Human Approval Before Core Save</p>
+      </div>
+      <div class="controls">
+        <span class="status-badge"><span class="status-dot"></span> Ready</span>
+        <button class="btn-secondary" id="resetBtn" onclick="resetDemo()">Reset Demo</button>
+      </div>
+    </div>
+
+    <div class="section-label">Pick a Claim Scenario (Start with SCEN-04)</div>
+    <div class="scenarios" id="scenarioStrip">
+      <button class="scenario-tile" onclick="runScenario('SCEN-01', 'CLM-2026-0001', this)">
+        <div class="tile-top"><span>SCEN-01</span><span class="tile-amt">$420</span></div>
+        <div class="tile-sub">Clean office visit</div>
+      </button>
+      <button class="scenario-tile" onclick="runScenario('SCEN-02', 'CLM-2026-0002', this)">
+        <div class="tile-top"><span>SCEN-02</span><span class="tile-amt">$650</span></div>
+        <div class="tile-sub">Coverage ended</div>
+      </button>
+      <button class="scenario-tile" onclick="runScenario('SCEN-03', 'CLM-2026-0003', this)">
+        <div class="tile-top"><span>SCEN-03</span><span class="tile-amt">$890</span></div>
+        <div class="tile-sub">Duplicate claim</div>
+      </button>
+      <button class="scenario-tile selected" onclick="runScenario('SCEN-04', 'CLM-2026-0004', this)">
+        <div class="tile-top"><span>SCEN-04 (Demo)</span><span class="tile-amt">$18,500</span></div>
+        <div class="tile-sub">Over $5K limit</div>
+      </button>
+      <button class="scenario-tile" onclick="runScenario('SCEN-05', 'CLM-2026-0005', this)">
+        <div class="tile-top"><span>SCEN-05</span><span class="tile-amt">$7,200</span></div>
+        <div class="tile-sub">Missing prior auth</div>
+      </button>
+    </div>
+
+    <div class="demo-grid">
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">1. Rule Check (SQL)</h2>
+            <span class="tag tag-sql">$0 AI Cost</span>
+          </div>
+          <div id="sqlHeadline" style="font-size:13px;color:var(--muted);">
+            Click <strong>SCEN-04</strong> to run exact SQL checks before any AI call.
+          </div>
+          <div class="checks-list" id="sqlChecksGrid">
+            <div class="check-box">Active Coverage<strong>—</strong></div>
+            <div class="check-box">Duplicate Check<strong>—</strong></div>
+            <div class="check-box">Over $5K Cap<strong>—</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">2. AI Summary (Gemini)</h2>
+            <span class="tag tag-ai">Exceptions Only</span>
+          </div>
+          <div class="summary-box" id="aiSummaryText">
+            Plain-English explanation and suggested action will appear here once evaluated.
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">3. Before &amp; After Preview</h2>
+            <span class="tag tag-hold" id="decisionTag">WAITING</span>
+          </div>
+          <div class="safety-banner" id="safetyBanner">
+            Live Data: Untouched — nothing changes until a supervisor clicks Approve.
+          </div>
+          <table class="diff-table">
+            <thead>
+              <tr><th>Field</th><th>Before</th><th>After (Proposed)</th></tr>
+            </thead>
+            <tbody id="diffBody">
+              <tr><td>Claim Status</td><td>PEND</td><td class="after-val">—</td></tr>
+              <tr><td>Payout Amount</td><td>$0.00</td><td class="after-val">—</td></tr>
+            </tbody>
+          </table>
+          <div class="approval-row">
+            <input type="text" id="approverInput" value="SUP_01" style="width:92px;" />
+            <input type="text" id="rejectReason" placeholder="Optional reject note" style="flex:1;min-width:140px;" />
+            <button class="btn-approve" id="approveBtn" onclick="decideClaim('APPROVE')">Approve</button>
+            <button class="btn-reject" id="rejectBtn" onclick="decideClaim('REJECT')">Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <details class="tech-drawer">
+      <summary>Show Technical Details (Telemetry, Trace Waterfall, JSON &amp; Audit Log)</summary>
+      <div class="tech-grid">
+        <div>
+          <div class="kpi-mini">
+            <div><small>SQL Filter</small><br /><strong id="kpiSqlRatio">0%</strong></div>
+            <div><small>Tokens</small><br /><strong id="kpiTokens">0</strong></div>
+            <div><small>Est. Cost</small><br /><strong id="kpiCost">$0.00</strong></div>
+            <div><small>Spans</small><br /><strong id="kpiSpans">0</strong></div>
+          </div>
+          <pre id="spanList">Trace spans appear after evaluation.</pre>
+        </div>
+        <div>
+          <pre id="responseJson">{}</pre>
+        </div>
+      </div>
+      <div style="margin-top:12px;">
+        <pre id="auditLogBox">Audit events will list here.</pre>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    let currentClaimId = "CLM-2026-0004";
+    let currentApprovalId = null;
+
+    async function runScenario(scenarioId, claimId, btnEl) {
+      currentClaimId = claimId;
+      document.querySelectorAll(".scenario-tile").forEach(el => el.classList.remove("selected"));
+      if (btnEl) btnEl.classList.add("selected");
+
+      document.getElementById("aiSummaryText").textContent = "Evaluating claim and drafting plain-English summary...";
+      const res = await fetch("/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ claim_id: claimId, scenario_id: scenarioId, source_console: "Salesforce_Health_Cloud" })
+      });
+      const data = await res.json();
+      renderEvaluation(data);
+      refreshAuditAndTelemetry();
+    }
+
+    function renderEvaluation(data) {
+      document.getElementById("responseJson").textContent = JSON.stringify(data, null, 2);
+      currentApprovalId = data.approval_id || null;
+
+      const c = data.sql_checks || {};
+      document.getElementById("sqlHeadline").textContent =
+        `Claim ${data.claim_id} (${data.scenario_id}) checked in SQL before any AI synthesis.`;
+      document.getElementById("sqlChecksGrid").innerHTML = `
+        <div class="check-box">Active Coverage<strong>${c.eligibility_active_on_dos ? "Yes (Pass)" : "No (Block)"}</strong></div>
+        <div class="check-box">Duplicate Check<strong>${c.duplicate_claim_detected ? "Duplicate" : "Clean"}</strong></div>
+        <div class="check-box">Over $5K Cap<strong>${c.exceeds_auto_threshold ? "Yes (Hold)" : "No"}</strong></div>
+      `;
+
+      document.getElementById("aiSummaryText").textContent =
+        data.summary || data.explanation || data.policy_decision || "Evaluated.";
+
+      document.getElementById("decisionTag").textContent = data.policy_decision || "REVIEW";
+
+      const diff = data.dry_run_diff || {};
+      const st = diff.CLAIM_STATUS || {};
+      const amt = diff.PAYOUT_AMOUNT || {};
+      document.getElementById("kpiSqlRatio").textContent = "0%";
+      document.getElementById("kpiTokens").textContent = "0";
+      document.getElementById("kpiCost").textContent = "$0.00";
+      document.getElementById("kpiSpans").textContent = "0";
+      document.getElementById("spanList").textContent = "Trace spans appear after evaluation.";
+      document.getElementById("diffBody").innerHTML = `
+        <tr><td>Claim Status</td><td>${st.before ?? "PEND"}</td><td class="after-val">${st.after ?? "—"}</td></tr>
+        <tr><td>Payout Amount</td><td>${amt.before != null ? "$" + Number(amt.before).toLocaleString() : "$0.00"}</td><td class="after-val">${amt.after != null ? "$" + Number(amt.after).toLocaleString() : "—"}</td></tr>
+      `;
+
+      const mutated = Boolean(data.db_mutated);
+      document.getElementById("safetyBanner").textContent = mutated
+        ? "Live Data: Updated in database."
+        : "Live Data: Untouched — nothing changes until a supervisor clicks Approve.";
+
+      const usage = data.token_usage || {};
+      const totalTokens = Number(usage.total_tokens || 0);
+      const estCost = Number(usage.estimated_cost_usd || 0);
+      const spans = Array.isArray(data.spans) ? data.spans : [];
+
+      document.getElementById("kpiTokens").textContent = totalTokens.toLocaleString();
+      document.getElementById("kpiCost").textContent = "$" + estCost.toFixed(6);
+      document.getElementById("kpiSpans").textContent = spans.length > 0 ? spans.length : (data.llm_invoked ? "1" : "0");
+      document.getElementById("kpiSqlRatio").textContent = data.llm_invoked ? "0%" : "100%";
+
+      if (spans.length > 0) {
+        document.getElementById("spanList").textContent = spans
+          .map(s => `${s.name || s.span_name}: ${s.duration_ms ?? ""} ms`)
+          .join("\n");
+      } else {
+        document.getElementById("spanList").textContent =
+          `model: ${usage.model_name || "sql_only"}\nmode: ${usage.mode || "deterministic"}\nprompt_tokens: ${usage.prompt_tokens || 0}\noutput_tokens: ${usage.output_tokens || 0}`;
+      }
+    }
+
+    async function decideClaim(action) {
+      const approver = document.getElementById("approverInput").value || "SUP_01";
+      const reason = document.getElementById("rejectReason").value || "";
+      const endpoint = action === "APPROVE" ? "/approve" : "/reject";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          claim_id: currentClaimId,
+          approval_id: currentApprovalId,
+          approver_id: approver,
+          reason
+        })
+      });
+      const data = await res.json();
+      document.getElementById("responseJson").textContent = JSON.stringify(data, null, 2);
+      document.getElementById("decisionTag").textContent = action === "APPROVE" ? "APPROVED" : "REJECTED";
+      document.getElementById("safetyBanner").textContent =
+        action === "APPROVE"
+          ? `Approved by ${approver} — changes saved to claim record.`
+          : `Rejected by ${approver} — claim stays pended with no payout.`;
+      refreshAuditAndTelemetry();
+    }
+
+    async function refreshAuditAndTelemetry() {
+      try {
+        const auditRes = await fetch("/audit-log");
+        if (auditRes.ok) {
+          const auditData = await auditRes.json();
+          document.getElementById("auditLogBox").textContent = JSON.stringify(auditData, null, 2);
+        }
+      } catch (_) {}
+    }
+
+    async function resetDemo() {
+      for (const ep of ["/reset", "/admin/reset"]) {
+        try {
+          const r = await fetch(ep, { method: "POST" });
+          if (r.ok) break;
+        } catch (_) {}
+      }
+      document.getElementById("sqlChecksGrid").innerHTML = `
+        <div class="check-box">Active Coverage<strong>—</strong></div>
+        <div class="check-box">Duplicate Check<strong>—</strong></div>
+        <div class="check-box">Over $5K Cap<strong>—</strong></div>
+      `;
+      document.getElementById("aiSummaryText").textContent =
+        "Plain-English explanation and suggested action will appear here once evaluated.";
+      document.getElementById("decisionTag").textContent = "WAITING";
+      document.getElementById("safetyBanner").textContent =
+        "Live Data: Untouched — nothing changes until a supervisor clicks Approve.";
+      document.getElementById("diffBody").innerHTML = `
+        <tr><td>Claim Status</td><td>PEND</td><td class="after-val">—</td></tr>
+        <tr><td>Payout Amount</td><td>$0.00</td><td class="after-val">—</td></tr>
+      `;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# Core Control Plane (DuckDB + FastAPI)
+duckdb>=1.1.0
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.9.0
+pytest>=8.3.0
+httpx>=0.27.0
+
+# Optional: Live LLM synthesis for exceptions (SCEN-04 / SCEN-05)
+# google-genai>=1.0.0

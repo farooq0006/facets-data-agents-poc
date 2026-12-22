@@ -43,3 +43,6 @@ Deterministic SQL rules (`SCEN-01`, `SCEN-02`, `SCEN-03`) never call the LLM.
 - `POST /approve`  -> `{"approval_id": "APR-104", "approver_id": "SUP_01"}`
 - `POST /reject`   -> `{"approval_id": "APR-005", "approver_id": "SUP_01", "reason": "Missing prior-auth"}`
 - `GET  /audit-log?claim_id=CLM-2026-0004`
+
+## Walkthrough Video & Slides
+* **14-Minute Walkthrough & Demo:** [Watch on LinkedIn](https://lnkd.in/p/dqGNFtMS)

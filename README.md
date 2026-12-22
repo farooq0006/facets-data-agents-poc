@@ -2,8 +2,19 @@
 
 Reference backend and control-plane implementation pairing **Salesforce Health Cloud** (engagement / examiner desktop) with **TriZetto Facets** (canonical adjudication schema) through a deterministic Maker-Checker AI control plane using **FastAPI**, **DuckDB** (with SQLite fallback), and **Gemini** (`gemini-3.5-flash-lite`). Built with 100% synthetic data and zero PHI.
 
+
 ## Walkthrough Video & Slides
 * **14-Minute Walkthrough & Demo:** [Watch on LinkedIn](https://lnkd.in/p/dqGNFtMS)
+## Architecture & Control Plane Flow
+
+```mermaid
+flowchart LR
+    A[Intake: EDI / 837 / FHIR / Salesforce Health Cloud] --> B[FastAPI Control Plane]
+    B --> C{Deterministic SQL Gate<br/>DuckDB Read-Only}
+    C -->|Routine Checks| D[Auto-Release or Block<br/>Zero LLM Calls]
+    C -->|Exception / High-Dollar| E[OperationalAgent + Gemini<br/>Dry-Run Diff Preview]
+    E --> F[Human Supervisor Approval<br/>Approve / Reject]
+    F --> G[Append-Only Audit Log<br/>SHA-256 + Approval ID + UTC]
 
 ## Files Included
 * `db.py` — Database adapter supporting DuckDB (default when installed) with an automatic SQLite fallback for instant zero-dependency testing.
